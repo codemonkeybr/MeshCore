@@ -132,8 +132,37 @@ void BotMesh::begin(bool has_display) {
 const char* BotMesh::lastResetReason() { return reset_reason_str(s_reset); }
 bool BotMesh::clockSynced() { return s_clock_synced; }
 
+static volatile uint8_t s_advert_req = 0;       // 0 none, 1 zero-hop, 2 flood
+static unsigned long s_advert_req_ms = 0;
+
+bool BotMesh::requestAdvert(bool flood) {
+  unsigned long now = millis();
+  if (s_advert_req_ms != 0 && now - s_advert_req_ms < 60000UL) return false;
+  s_advert_req_ms = now;
+  s_advert_req = flood ? 2 : 1;
+  return true;
+}
+
 void BotMesh::loop() {
   BotWifi::loop();
+  if (s_advert_req) {
+    uint8_t mode = s_advert_req;
+    s_advert_req = 0;
+    if (mode == 1) {
+      advert();
+    } else {
+      NodePrefs* np = getNodePrefs();
+      mesh::Packet* pkt = (np->advert_loc_policy == ADVERT_LOC_NONE)
+        ? createSelfAdvert(np->node_name)
+        : createSelfAdvert(np->node_name, np->node_lat, np->node_lon);
+      if (pkt) {
+        TransportKey scope;
+        memcpy(&scope.key, np->default_scope_key, sizeof(scope.key));
+        sendFloodScoped(scope, pkt, 0);
+      }
+    }
+    s_last_self_advert_ms = millis();
+  }
   if (BotWifi::setupActive()) {
     // Setup AP owns the radio: stop the MQTT uplink once (it would otherwise keep
     // calling WiFi.begin() with the old credentials and fight the setup join).

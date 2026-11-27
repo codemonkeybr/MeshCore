@@ -33,6 +33,10 @@ public:
   ReplyTarget targetFor(const BotMsg& msg) const;
   void enqueueReply(const ReplyTarget& t, const char* text);
 
+  // Ask for a self-advert from any task (web UI): it is sent from the next loop().
+  // Returns false (and does nothing) if one was requested/sent less than 60 s ago.
+  static bool requestAdvert(bool flood);
+
   CommandRouter& router() { return _router; }
   BotStore& store() { return _store; }
   BotObserverMqtt& mqtt() { return _mqtt; }

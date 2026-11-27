@@ -235,6 +235,10 @@ static const char PAGE[] = R"HTML(<!doctype html><meta charset=utf-8>
 <div class=cd><h4>Memory <span>internal heap</span></h4><div id=mem></div></div>
 <div class=cd><h4>Traffic <span>since boot</span></h4><div id=trf></div></div>
 <div class=cd><h4>MQTT brokers</h4><div id=brk><span class=mut>Loading...</span></div></div>
+<div class=cd><h4>Advert <span>announce this bot</span></h4>
+<div class=mut style="margin-bottom:10px">Flood reaches the wider mesh. Zero-hop only reaches radios in direct range.</div>
+<button id=advf>Send flood advert</button> <button class=g2 id=advz>Send zero-hop</button>
+<div class=mut id=advm style="margin-top:8px"></div></div>
 <div class="cd sp2"><h4>Details <span>refreshes every 3 s</span></h4><div class=kv id=kv></div></div>
 </div></div>
 <script>
@@ -318,6 +322,13 @@ async function tick(){
   render(d);
  }catch(e){const p=$('pill');p.textContent="Offline";p.className="pill b";}
 }
+async function adv(f){
+ const m=$('advm');m.textContent="Sending...";
+ try{const r=await fetch("/api/advert?flood="+f,{method:"POST"});
+  m.textContent=r.ok?(f?"Flood advert queued.":"Zero-hop advert queued."):r.status==429?"Wait a minute between adverts.":"Failed ("+r.status+").";
+ }catch(e){m.textContent="Failed.";}
+}
+$('advf').onclick=()=>adv(1);$('advz').onclick=()=>adv(0);
 async function slow(){
  try{bk=(await (await fetch("/api/mqtt/status")).json()).slots;brokers();}catch(e){}
 }
@@ -400,6 +411,12 @@ void BotWebUI::begin() {
     if (!auth_ok(r)) return;
     BotMqttSettings::reset();
     r->send(200, "application/json", "{\"ok\":true}");
+  });
+  s_server.on("/api/advert", HTTP_POST, [](AsyncWebServerRequest* r) {
+    if (!auth_ok(r)) return;
+    bool flood = r->hasParam("flood") && r->getParam("flood")->value() == "1";
+    if (BotMesh::requestAdvert(flood)) r->send(200, "application/json", "{\"ok\":true}");
+    else r->send(429, "application/json", "{\"ok\":false,\"error\":\"too soon\"}");
   });
   s_server.on("/api/reboot", HTTP_POST, [](AsyncWebServerRequest* r) {
     if (!auth_ok(r)) return;
