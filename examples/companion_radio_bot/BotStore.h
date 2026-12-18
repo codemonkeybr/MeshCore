@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <stdint.h>
 #include "BotConfig.h"
+#include "LastHopLog.h"
 
 // One cached node observation, kept for the `path` command's hop resolution and
 // for `prefix`. Populated from every advert (via BotMesh::onDiscoveredContact),
@@ -44,12 +45,17 @@ public:
   // internal table happens to hold them in (insertion/LRU-reuse order).
   int listAll(const NodeRec** out, int max_out) const;
 
+  // Repeaters heard directly, per multi-byte flood paths (RAM only).
+  LastHopLog& lastHops() { return _last_hops; }
+  const LastHopLog& lastHops() const { return _last_hops; }
+
   // --- leaderboard (NVS-backed) ---
   void recordDistance(const char* who, float km, uint32_t now_epoch);
   float weekBest(char* who_out, size_t who_sz) const;
   float allTimeBest(char* who_out, size_t who_sz) const;
 
 private:
+  LastHopLog _last_hops;
   bool _dirty = false;
   unsigned long _next_flush_ms = 0;
 };

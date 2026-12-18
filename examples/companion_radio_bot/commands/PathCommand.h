@@ -11,7 +11,8 @@
 //
 // Output (one line per hop, matching the Python meshcore-bot's layout):
 //   <xx>: <name>            resolved, unique prefix
-//   <xx>: <name> <mark>     resolved from a prefix collision (🎯 / 📍 / ❓ by score)
+//   <xx>: <name> <mark>     resolved from a prefix collision: 🎯 clear winner,
+//                            📍 likely but close, ❓ weak guess
 //   <xx>?                   no node in the cache for that prefix
 //   📏 ~<km> KM · SNR <n> dB  footer; km part omitted when it can't be computed,
 //                            SNR part omitted for a manual `path <hex>` decode
@@ -80,7 +81,7 @@ public:
 
     PathInfo pi;
     resolvePath(path, hash_len, hops, mesh.nowEpoch(),
-                slat, slon, have_s, mlat, mlon, have_m, mesh.store(), pi);
+                slat, slon, have_s, mlat, mlon, have_m, mesh.store(), millis(), pi);
 
     char out[BOT_MAX_REPLY_LEN + 1];
     size_t k = 0;
@@ -93,7 +94,7 @@ public:
         stripRepeater(r->name, nm, sizeof(nm));
         const char* sym = "";
         if (h.guessed)
-          sym = h.score >= 0.75f ? " \xF0\x9F\x8E\xAF"    // 🎯
+          sym = h.score >= 0.75f && h.clear ? " \xF0\x9F\x8E\xAF"    // 🎯
               : h.score >= 0.50f ? " \xF0\x9F\x93\x8D"    // 📍
                                  : " \xE2\x9D\x93";        // ❓
         k += snprintf(out + k, sizeof(out) - k, "%02x: %s%s", h.hash[0], nm, sym);

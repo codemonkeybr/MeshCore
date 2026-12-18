@@ -14,6 +14,7 @@ struct PathHop {
   bool guessed = false;          // chosen among colliding candidates
   int  candidates = 0;
   float score = 0.0f;            // winner's selection score (0..1), for the per-hop mark
+  bool clear = false;            // winner is well ahead of the runner-up, or was heard directly
 };
 
 struct PathInfo {
@@ -28,9 +29,11 @@ struct PathInfo {
 };
 
 // Resolve each hop hash to a node and, when enough waypoints have coordinates,
-// sum sender -> hops -> self as a great-circle distance.
+// sum sender -> hops -> self as a great-circle distance. Colliding candidates are
+// ranked by how recently they advertised and how well they fit between the previous
+// and next known points; on the last hop, what we hear directly decides first.
 void resolvePath(const uint8_t* path, uint8_t hash_len, uint8_t hops,
                  uint32_t now_epoch,
                  double sender_lat, double sender_lon, bool have_sender,
                  double self_lat, double self_lon, bool have_self,
-                 const BotStore& store, PathInfo& out);
+                 const BotStore& store, uint32_t now_ms, PathInfo& out);

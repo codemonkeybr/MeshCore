@@ -293,6 +293,12 @@ void BotMesh::logRxRaw(float snr, float rssi, const uint8_t raw[], int len) {
 void BotMesh::logRx(mesh::Packet* packet, int len, float score) {
   MyMesh::logRx(packet, len, score);
 #if BOT_ENABLED
+  // A flood path grows as it travels, so its last hop is who we just heard.
+  // (A direct path lists the hops still to come, which says nothing about that.)
+  if (packet->isRouteFlood() && packet->getPathHashCount() > 0) {
+    uint8_t sz = packet->getPathHashSize();
+    _store.lastHops().note(&packet->path[(packet->getPathHashCount() - 1) * sz], sz, millis());
+  }
   _mqtt.onPacketReceived(packet);
 #endif
 }

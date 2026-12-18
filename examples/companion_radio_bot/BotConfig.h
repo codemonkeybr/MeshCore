@@ -7,7 +7,7 @@
 // The advert name is set via -D ADVERT_NAME (consumed by MyMesh::begin).
 
 #ifndef BOT_VERSION
-#define BOT_VERSION "0.6.0"
+#define BOT_VERSION "0.6.1"
 #endif
 
 // Local time offset from UTC, in minutes, for almanac output (sun/moon).
@@ -48,6 +48,12 @@
 #endif
 #ifndef BOT_PATH_MAX_HOP_KM
 #define BOT_PATH_MAX_HOP_KM 180  // geo-plausibility limit for disambiguating a hop
+#endif
+#ifndef BOT_PATH_CLEAR_MARGIN
+#define BOT_PATH_CLEAR_MARGIN 0.10f  // score lead over the runner-up needed to call a collision settled
+#endif
+#ifndef BOT_PATH_MIN_HEARD
+#define BOT_PATH_MIN_HEARD 3     // direct receptions needed before they decide a last-hop collision
 #endif
 #ifndef BOT_PATH_SHOW_DISTANCE
 #define BOT_PATH_SHOW_DISTANCE 1
